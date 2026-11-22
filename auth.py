@@ -10,8 +10,6 @@ import random
 from pathlib import Path
 
 import bcrypt
-import questionary
-
 
 USERS_FILE = Path(__file__).parent / "DATA" / "users.txt"
 
@@ -101,8 +99,8 @@ def main():
             break
 
         if choice in ("1", "2"):
-            name = questionary.text("USERNAME : ").ask()
-            password = questionary.password("PASSWORD : ").ask()
+            name = input("USERNAME : ")
+            password = input("PASSWORD : ")
 
             if choice == "1":
                 ok, message = register_user(name, password)
