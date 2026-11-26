@@ -10,6 +10,7 @@ import random
 from pathlib import Path
 
 import bcrypt
+import pwinput
 
 USERS_FILE = Path(__file__).parent / "DATA" / "users.txt"
 
@@ -100,7 +101,7 @@ def main():
 
         if choice in ("1", "2"):
             name = input("USERNAME : ")
-            password = input("PASSWORD : ")
+            password = pwinput.pwinput(prompt="PASSWORD: ", mask="*")
 
             if choice == "1":
                 ok, message = register_user(name, password)
