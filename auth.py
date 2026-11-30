@@ -12,6 +12,9 @@ from pathlib import Path
 import bcrypt
 import pwinput
 
+import readchar
+import sys
+
 USERS_FILE = Path(__file__).parent / "DATA" / "users.txt"
 
 
@@ -39,23 +42,85 @@ def user_exists(username, path=USERS_FILE):
                 return True
     return False
 
+def password_requirements(password):
+    return {
+       "At least 8 characters": len(password) >= 8,
+        "One uppercase letter": any(char.isupper() for char in password),
+        "One lowercase letter": any(char.islower() for char in password),
+        "At least one number": any(char.isdigit() for char in password),
+        "One special character": any(char in "!@#$%^&*" for char in password)
+
+    }
+
+def live_password_input():
+
+    password = ""
+
+    def display_requirements():
+        checks = password_requirements(password)
+
+        sys.stdout.write("\r\033[2K")
+        sys.stdout.write("PASSWORD: " + "*" * len(password))
+
+        sys.stdout.write("\033[s\033[J")
+        sys.stdout.write("\nPassword requirements:\n")
+
+        for requirement, passed in checks.items():
+
+            symbol = "✓" if passed else "✗"
+            sys.stdout.write(f"{symbol} {requirement}\n")
+
+        sys.stdout.write("\033[u")
+        sys.stdout.flush()
+
+    display_requirements()
+
+    while True:
+
+        key = readchar.readkey()
+
+        if key in (readchar.key.ENTER, "\r", "\n"):
+
+            sys.stdout.write("\033[s\033[J\r\n")
+            sys.stdout.flush()
+
+            return password
+
+        elif key in (readchar.key.BACKSPACE, "\x7f", "\b"):
+
+            password = password[:-1]
+
+        elif key == "\x03":
+
+            raise KeyboardInterrupt
+
+        elif len(key) == 1 and key.isprintable():
+
+            password += key
+
+        display_requirements()
+
 
 def register_user(username, password, path=USERS_FILE):
     """Add a new user. Returns (True or False, a message)."""
     username = username.strip()
+
     if username == "" or "," in username:
         return False, "Username cannot be empty or contain a comma."
 
-    if len(password) < 8:
-        return False, "Password must contain at least 8 characters."
+    if not all (password_requirements(password).values()):
+        return False, "Password does not satisfy the necessary requirements."
     
     if user_exists(username, path):
         return False, "The username you input is already taken."
 
     path.parent.mkdir(exist_ok=True)
+
     with open(path, "a") as file:
         file.write(f"{username},{generate_hash(password)}\n")
+        
     return True,"Successfully registered (•‿•)"
+
 
 
 def login_user(username, password, path=USERS_FILE):
@@ -72,25 +137,19 @@ def login_user(username, password, path=USERS_FILE):
 
 
 
-BLUSH = "\033[38;5;225m"      # Very soft cool pink (for options)
-ROSE = "\033[38;5;219m"       # Soft pastel magenta-pink (for title)
-LILAC = "\033[38;5;147m"      # Cool pastel periwinkle-lavender (for borders)
-DIM_LILAC = "\033[38;5;189m"  # Muted pale lilac (for bottom divider & Terminate)
-RESET = "\033[0m"
-
-
 def show_menu():
     """Print a sleek pink and lavender carded menu"""
-    print(f"\n{LILAC}====================================================={RESET}")
-    print(f"{ROSE}                     ACCOUNT PORTAL")
-    print(f"{LILAC}====================================================={RESET}")
-    print(f"{BLUSH}                       1.REGISTER {RESET}")
-    print(f"{BLUSH}                       2.LOG IN{RESET}")
-    print(f"{BLUSH}                       3.TERMINATE {RESET}")
-    print(f"{LILAC}-----------------------------------------------------{RESET}")
+    print(f"\n=====================================================")
+    print(f"                     ACCOUNT PORTAL")
+    print(f"=======================================================")
+    print(f"                       1.REGISTER")
+    print(f"                       2.LOG IN")
+    print(f"                       3.TERMINATE ")
+    print(f"-------------------------------------------------------")
 
 def main():
     """A small menu to try it out."""
+
     while True:
         show_menu()
         choice = input ("> ")
@@ -99,16 +158,31 @@ def main():
             print("AU REVOIR (•̀ᴗ•́)و")
             break
 
-        if choice in ("1", "2"):
-            name = input("USERNAME : ")
-            password = pwinput.pwinput(prompt="PASSWORD: ", mask="*")
+        elif choice == "1":
+            username = input("USERNAME : ")
 
-            if choice == "1":
-                ok, message = register_user(name, password)
+            while True:
+                password = live_password_input()
+                     
+                if all(password_requirements(password).values()):
+                   break
 
-            else:
-                ok, message = login_user(name, password)
-            print(("" if ok else "") + message)
+                print("Password does not satisfy all requirements.")
+                print("Please try again.\n")
+
+            _, message = register_user(username,password)
+            print(message)
+        
+        elif choice == "2":
+            username = input("USERNAME: ")
+
+            password = pwinput.pwinput(
+                            prompt = "PASSWORD: ", mask = "*")
+            
+            _, message = register_user(username, password)
+
+        else:
+           print("Invalid choice. Please select 1, 2 or 3.")
 
 
 if __name__ == "__main__":
