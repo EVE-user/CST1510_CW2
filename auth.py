@@ -138,13 +138,15 @@ def login_user(username, password, path=USERS_FILE):
 
 
 def show_menu():
-    """Print a sleek pink and lavender carded menu"""
-    print(f"\n=====================================================")
-    print(f"                     ACCOUNT PORTAL")
+    """Print a carded menu"""
     print(f"=======================================================")
-    print(f"                       1.REGISTER")
-    print(f"                       2.LOG IN")
-    print(f"                       3.TERMINATE ")
+    print(f"                      * ACCOUNT PORTAL *")
+    print(f"=======================================================")
+    print(f"                       [1] REGISTER")
+    print(f"                       [2] LOG IN")
+    print(f"                       [3] TERMINATE ")
+    print(f"-------------------------------------------------------")
+    print(f"             Please select an option to continue.")
     print(f"-------------------------------------------------------")
 
 def main():
