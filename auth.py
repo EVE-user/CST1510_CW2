@@ -154,7 +154,7 @@ def main():
 
     while True:
         show_menu()
-        choice = input ("> ")
+        choice = input("  ➜ ")
 
         if choice == "3":
             print("AU REVOIR (•̀ᴗ•́)و")
