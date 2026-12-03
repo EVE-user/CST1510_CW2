@@ -5,15 +5,11 @@ Passwords are hashed with bcrypt. Users are kept in DATA/users.txt, one per line
 
 Run it:  python auth.py
 """
-
-import random
 from pathlib import Path
 
 import bcrypt
 import pwinput
 
-import readchar
-import sys
 
 USERS_FILE = Path(__file__).parent / "DATA" / "users.txt"
 
@@ -51,54 +47,6 @@ def password_requirements(password):
         "One special character": any(char in "!@#$%^&*" for char in password)
 
     }
-
-def live_password_input():
-
-    password = ""
-
-    def display_requirements():
-        checks = password_requirements(password)
-
-        sys.stdout.write("\r\033[2K")
-        sys.stdout.write("PASSWORD: " + "*" * len(password))
-
-        sys.stdout.write("\033[s\033[J")
-        sys.stdout.write("\nPassword requirements:\n")
-
-        for requirement, passed in checks.items():
-
-            symbol = "✓" if passed else "✗"
-            sys.stdout.write(f"{symbol} {requirement}\n")
-
-        sys.stdout.write("\033[u")
-        sys.stdout.flush()
-
-    display_requirements()
-
-    while True:
-
-        key = readchar.readkey()
-
-        if key in (readchar.key.ENTER, "\r", "\n"):
-
-            sys.stdout.write("\033[s\033[J\r\n")
-            sys.stdout.flush()
-
-            return password
-
-        elif key in (readchar.key.BACKSPACE, "\x7f", "\b"):
-
-            password = password[:-1]
-
-        elif key == "\x03":
-
-            raise KeyboardInterrupt
-
-        elif len(key) == 1 and key.isprintable():
-
-            password += key
-
-        display_requirements()
 
 
 def register_user(username, password, path=USERS_FILE):
@@ -164,15 +112,23 @@ def main():
             username = input("USERNAME : ")
 
             while True:
-                password = live_password_input()
+                password = pwinput.pwinput(
+                            prompt = "PASSWORD : ", mask = "*")
+
+                checks = password_requirements(password)
+                print("\nPassword requirements:")
+                for requirement, met in checks.items():
+                    status = "✓" if met else "✗"
+                    print(f"{status} {requirement}")
+
                      
-                if all(password_requirements(password).values()):
+                if all(checks.values()):
                    break
 
                 print("Password does not satisfy all requirements.")
                 print("Please try again.\n")
 
-            _, message = register_user(username,password)
+            success, message = register_user(username,password)
             print(message)
         
         elif choice == "2":
@@ -181,7 +137,8 @@ def main():
             password = pwinput.pwinput(
                             prompt = "PASSWORD: ", mask = "*")
             
-            _, message = register_user(username, password)
+            success, message = login_user(username, password)
+            print(message)
 
         else:
            print("Invalid choice. Please select 1, 2 or 3.")
