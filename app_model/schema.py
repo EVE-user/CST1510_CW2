@@ -11,7 +11,8 @@ def create_user_table(conn):
             id            INTEGER PRIMARY KEY AUTOINCREMENT,
             username      TEXT NOT NULL UNIQUE COLLATE NOCASE,
             password_hash TEXT NOT NULL,
-            role          TEXT DEFAULT 'user'
+            role          TEXT DEFAULT 'user',
+            password_hint TEXT
         )
     """)
     conn.commit()

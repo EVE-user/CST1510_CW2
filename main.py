@@ -11,17 +11,17 @@ from app_model.schema import create_user_table
 from app_model.session import init_session, log_in, log_out
 from app_model.users import get_user, login_user, register_user
 
-st.set_page_config(page_title="CST1510 Data App", layout="wide")
+st.set_page_config(page_title="CovidPedia🦠", layout="wide")
 init_session()
 
 conn = connect_database()
 create_user_table(conn)
 
-st.title("CST1510 Data App")
+st.title("COVID-19 Data Analysis 😷")
 
 if st.session_state["logged_in"]:
-    st.success(f"You are logged in as {st.session_state['username']}.")
-    st.write("Use the menu on the left: **Data**, **Dashboard** and **Manage**.")
+    st.success(f"You are successfully logged in as {st.session_state['username']}😄.")
+    st.write("Use the menu on the left ⬅: **Data**, **Dashboard** and **Manage**.")
     if st.button("Log out"):
         log_out()
         st.rerun()

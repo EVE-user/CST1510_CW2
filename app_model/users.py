@@ -66,15 +66,16 @@ def delete_user(conn, username):
 
 # ---- register and log in (Week 9, now using the database) --------------------
 
-def register_user(conn, username, password):
+def register_user(conn, username, password, password_hint):
     """Add a new user. Returns (True or False, a message)."""
     username = username.strip()
+    password_hint = password_hint.strip()
     if username == "":
         return False, "Username cannot be empty."
     if len(password) < 8:
         return False, "Password must be at least 8 characters."
     try:
-        add_user(conn, username, generate_hash(password))
+        add_user(conn, username, generate_hash(password), password_hint)
     except sqlite3.IntegrityError:          # the UNIQUE rule on username
         return False, "That username is already taken."
     return True, "Registered. You can log in now."
