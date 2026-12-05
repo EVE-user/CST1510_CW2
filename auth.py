@@ -49,9 +49,10 @@ def password_requirements(password):
     }
 
 
-def register_user(username, password, path=USERS_FILE):
+def register_user(username, password, hint="", path=USERS_FILE):
     """Add a new user. Returns (True or False, a message)."""
     username = username.strip()
+    hint = hint.strip()
 
     if username == "" or "," in username:
         return False, "Username cannot be empty or contain a comma."
@@ -70,6 +71,20 @@ def register_user(username, password, path=USERS_FILE):
     return True,"Successfully registered (•‿•)"
 
 
+def get_password_hint(username, path=USERS_FILE):
+    """Return the password hint for a given username, or None if not found."""
+    if  path.exists():
+        with open(path, "r") as f:
+          for line in f:
+            parts = line.strip().split(",", 2)
+
+            if parts[0].lower() == username.lower():
+                #Check if a hint exists and return it, otherwise return None
+                 if len(parts) >= 3 and parts[2].strip():
+                    return parts[2].strip()
+                 else:
+                    return None
+    return None
 
 def login_user(username, password, path=USERS_FILE):
     """Check a username and password. Returns (True or False, a message)."""

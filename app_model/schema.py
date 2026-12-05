@@ -3,6 +3,10 @@ schema.py - Week 10: create the tables.
 """
 
 
+from dbm import sqlite3
+import sqlite3
+
+
 def create_user_table(conn):
     """Create the users table if it is not there yet."""
     cur = conn.cursor()
@@ -15,4 +19,10 @@ def create_user_table(conn):
             password_hint TEXT
         )
     """)
+
+        # Safely add password_hint if the table was created before this column existed
+    try:
+        cur.execute("ALTER TABLE users ADD COLUMN password_hint TEXT")
+    except sqlite3.OperationalError:
+        pass  # Column already exists
     conn.commit()

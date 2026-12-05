@@ -27,17 +27,17 @@ def is_valid_hash(password, hashed):
 
 # ---- SQL: create, read, update, delete -------------------------------------
 
-def add_user(conn, username, password_hash, role="user"):
+def add_user(conn, username, password_hash, password_hint="", role="user"):
     """INSERT one user. Raises sqlite3.IntegrityError if the username is taken."""
     cur = conn.cursor()
     cur.execute(
-        "INSERT INTO users (username, password_hash, role) VALUES (?, ?, ?)",
-        (username, password_hash, role),
+        "INSERT INTO users (username, password_hash, password_hint, role) VALUES (?, ?, ?, ?)",
+        (username, password_hash, password_hint, role),
     )
     conn.commit()
 
 def get_user(conn, username):
-    """SELECT one user: (id, username, password_hash, role), or None."""
+    """SELECT one user: (id, username, password_hash, password_hint, role), or None."""
     cur = conn.cursor()
     cur.execute("SELECT * FROM users WHERE username = ?", (username,))
     return cur.fetchone()
@@ -56,7 +56,18 @@ def update_role(conn, username, new_role):
     cur.execute("UPDATE users SET role = ? WHERE username = ?", (new_role, username))
     conn.commit()
 
-
+def reset_password(conn, username, new_password):
+    """Update one user's password."""
+    username = username.strip()
+    if get_user(conn, username) is None:
+        return False, "User does not exist."
+    if len(new_password) < 8:
+        return False, "Password must contain at least 8 characters."
+    cur = conn.cursor()
+    cur.execute("UPDATE users SET password_hash = ? WHERE username = ?", (generate_hash(new_password), username))
+    
+    conn.commit()
+    return True, "Password reset successfully 😄."
 def delete_user(conn, username):
     """DELETE one user. (Without the WHERE it would delete everybody!)"""
     cur = conn.cursor()
@@ -65,15 +76,24 @@ def delete_user(conn, username):
 
 
 # ---- register and log in (Week 9, now using the database) --------------------
+def ensure_password_hint_column(conn):
+    """Ensure the users table has a password_hint column."""
+    cur = conn.cursor()
+    try:
+        cur.execute("ALTER TABLE users ADD COLUMN password_hint TEXT")
+    except sqlite3.OperationalError:
+        pass  # Column already exists
+    conn.commit()
 
 def register_user(conn, username, password, password_hint):
     """Add a new user. Returns (True or False, a message)."""
+    ensure_password_hint_column(conn)
     username = username.strip()
     password_hint = password_hint.strip()
     if username == "":
         return False, "Username cannot be empty."
     if len(password) < 8:
-        return False, "Password must be at least 8 characters."
+        return False, "Password must contain at least 8 characters."
     try:
         add_user(conn, username, generate_hash(password), password_hint)
     except sqlite3.IntegrityError:          # the UNIQUE rule on username
@@ -86,7 +106,6 @@ def login_user(conn, username, password):
     if user is not None and is_valid_hash(password, user[2]):
         return True, "Welcome back!"
     return False, "Wrong username or password."      # same message for both problems
-
 
 def migrate_users_file(conn, path):
     """Copy the users from the Week 9 users.txt into the database. Returns how many were added."""
