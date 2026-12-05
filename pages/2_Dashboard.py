@@ -8,10 +8,10 @@ from app_model.db import connect_database
 from app_model.records import get_all_records
 from app_model.session import require_login
 
-st.set_page_config(page_title="Dashboard", layout="wide")
+st.set_page_config(page_title="DASHBOARD", layout="wide")
 require_login()
 
-st.title("Dashboard")
+st.title("COVID-19 📊DASHBOARD")
 conn = connect_database()
 df = get_all_records(conn)
 conn.close()
@@ -52,4 +52,13 @@ right.bar_chart(df.groupby(category)[value].mean())
 st.subheader(f"Every row: {value}")
 st.line_chart(df[value].reset_index(drop=True))
 
+st.subheader(f"TOP TEN COUNTRIES BY RECORD COUNT")
+pie_data = df[category].value_counts().head(10)
+st.pyplot(
+    pie_data.plot.pie(
+        title=f"Distribution of {category}",
+        ylabel="",
+        autopct="%1.1f%%",
+        legend=False,
+    ).get_figure())
 
