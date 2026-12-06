@@ -1,7 +1,7 @@
 """
 pages/3_Manage.py - Week 11: add, edit and delete rows.
 """
-
+import base64
 import pandas as pd
 import streamlit as st
 
@@ -9,9 +9,37 @@ from app_model.db import connect_database
 from app_model.records import add_record, delete_record, get_all_records, get_columns, update_record
 from app_model.session import require_login
 
+with st.sidebar:
+    st.image(
+        "/Users/user/Desktop/CST1510/CST1510_CW2/Covid-19 or Coronavirus with copy space 3D Render.jpg",
+        use_container_width=True
+    )
+    st.markdown("### 🦠 CovidPedia")
+    st.caption("COVID-19 Data Explorer")
+
 st.set_page_config(page_title="🗂️ MANAGE",
                    layout="wide")
 require_login()
+
+image_path = "/Users/user/Desktop/CST1510/CST1510_CW2/The Impact of EMR in Long-Term Care Settings.jpg"
+
+with open(image_path, "rb") as image:
+    encoded_image = base64.b64encode(image.read()).decode()
+
+st.markdown(
+    f"""
+    <style>
+    .stApp {{
+        background-image: url("data:image/jpeg;base64,{encoded_image}");
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
+        background-attachment: fixed;
+    }}
+    </style>
+    """,
+    unsafe_allow_html=True
+)
 
 st.title("MANAGE THE DATA 📝")
 conn = connect_database()
@@ -23,6 +51,17 @@ if df.empty:
 
 columns = get_columns(conn)
 is_number = {c: pd.api.types.is_numeric_dtype(df[c]) for c in columns}
+
+st.subheader("🔎 Find a Record")
+preview_id = st.number_input("ENTER ROW ID TO PREVIEW 👁️ :", min_value=1, 
+                             step=1, 
+                             key="preview_id")
+if st.button("Preview Record"):
+    record = df[df["row_id"] == preview_id]
+    if record.empty:
+        st.warning("No row has that id.")
+    else:
+        st.dataframe(record, hide_index=True)
 
 add_tab, edit_tab, delete_tab = st.tabs(["Add a row", "Edit a value", "Delete a row"])
 

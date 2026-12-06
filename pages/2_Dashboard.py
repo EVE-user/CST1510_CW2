@@ -1,7 +1,7 @@
 """
 pages/2_Dashboard.py - Week 11: numbers and charts about the data.
 """
-
+import base64
 import streamlit as st
 
 from app_model.db import connect_database
@@ -10,6 +10,26 @@ from app_model.session import require_login
 
 st.set_page_config(page_title="📋 DASHBOARD", layout="wide")
 require_login()
+
+image_path = "/Users/user/Desktop/CST1510/CST1510_CW2/KMINE 2022_ Pandemie upozornila na důležitost infek... _ preLekára.sk.jpg"
+
+with open(image_path, "rb") as image:
+    encoded_image = base64.b64encode(image.read()).decode()
+
+st.markdown(
+    f"""
+    <style>
+    .stApp {{
+        background-image: url("data:image/jpeg;base64,{encoded_image}");
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
+        background-attachment: fixed;
+    }}
+    </style>
+    """,
+    unsafe_allow_html=True
+)
 
 st.title("COVID-19 📊DASHBOARD")
 conn = connect_database()
