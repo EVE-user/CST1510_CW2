@@ -1,3 +1,4 @@
+
 """
 main.py - Week 11: the home page. Register and log in here.
 
@@ -12,6 +13,7 @@ from app_model.session import init_session, log_in, log_out
 from app_model.users import get_user, login_user, register_user, reset_password
 
 st.set_page_config(page_title="CovidPedia🦠", layout="wide")
+
 init_session()
 
 conn = connect_database()
@@ -37,15 +39,15 @@ else:
             ok, message = login_user(conn, username, password)
             if ok:
                 user = get_user(conn, username.strip())
-                log_in(user[1], user[3])          # the username and role stored in the database
+                log_in(user[1], user[3])
                 st.rerun()
             else:
                 st.error(message)
 
         if st.button("Show password hint 🕵️", type="tertiary"):
             user = get_user(conn, username.strip())
-            if user is None:  # Check if the user exists and has a password hint
-                st.warning(f"Type your username first to see the password hint.")
+            if user is None:
+                st.warning("Type your username first to see the password hint.")
             elif user[4]:
                 st.markdown(f"<u>Password hint</u>: {user[4]}", unsafe_allow_html=True)
             else:
@@ -55,7 +57,7 @@ else:
             if not username.strip():
                 st.warning("Type your username first to reset the password.")
             else:
-                st.session_state["show_reset"] = True   
+                st.session_state["show_reset"] = True
 
         if st.session_state.get("show_reset", False):
             new_password = st.text_input("New password (8+ characters)", type="password")
@@ -78,11 +80,10 @@ else:
             confirm = st.text_input("Confirm password", type="password", key="reset_confirm_pasword")
             password_hint = st.text_input("Password hint (optional)")
             registered = st.form_submit_button("Register")
-            
+
         if registered:
             if not new_name or not new_password:
                 st.error("Username and password cannot be empty.")
-            
             elif new_password != confirm:
                 st.error("The two passwords do not match.")
             else:

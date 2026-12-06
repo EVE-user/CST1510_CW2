@@ -9,10 +9,11 @@ from app_model.db import connect_database
 from app_model.records import add_record, delete_record, get_all_records, get_columns, update_record
 from app_model.session import require_login
 
-st.set_page_config(page_title="Manage", layout="wide")
+st.set_page_config(page_title="🗂️ MANAGE",
+                   layout="wide")
 require_login()
 
-st.title("Manage the data")
+st.title("MANAGE THE DATA 📝")
 conn = connect_database()
 
 df = get_all_records(conn)

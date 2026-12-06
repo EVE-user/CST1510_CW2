@@ -8,7 +8,7 @@ from app_model.db import connect_database
 from app_model.records import get_all_records
 from app_model.session import require_login
 
-st.set_page_config(page_title="DASHBOARD", layout="wide")
+st.set_page_config(page_title="📋 DASHBOARD", layout="wide")
 require_login()
 
 st.title("COVID-19 📊DASHBOARD")
@@ -22,7 +22,7 @@ if df.empty:
 
 # choose what to look at
 text_columns = list(df.select_dtypes(exclude="number").columns)
-number_columns = [c for c in df.select_dtypes("number").columns if c != "row_id"]
+number_columns = [c for c in df.select_dtypes("number").columns if c not in ["row_id", "updated"]]
 
 category = st.sidebar.selectbox("Group by (text column)", text_columns)
 value = st.sidebar.selectbox("Measure (number column)", number_columns)
@@ -38,18 +38,22 @@ if df.empty:
 
 # headline numbers
 c1, c2, c3 = st.columns(3)
-c1.metric("Rows", len(df))
-c2.metric(f"Average {value}", round(df[value].mean(), 2))
-c3.metric(f"Highest {value}", df[value].max())
+c1.metric("ROWS", len(df))
+c2.metric(f"AVERAGE {value}", round(df[value].mean(), 2))
+c3.metric(f"HIGHEST {value}", df[value].max())
 
 # charts
 left, right = st.columns(2)
-left.subheader(f"Rows per {category}")
-left.bar_chart(df[category].value_counts())
-right.subheader(f"Average {value} per {category}")
-right.bar_chart(df.groupby(category)[value].mean())
+left.subheader(f"TOP 10 COUNTRIES BY RECORD COUNT")
+country_counts = df[category].value_counts().head(10)
+left.bar_chart(country_counts)
 
-st.subheader(f"Every row: {value}")
+right.subheader(f"TOP 10 COUNTRIES BY AVERAGE {value}")
+
+average_cases = df.groupby(category)[value].mean().sort_values(ascending=False).head(10)
+right.bar_chart(average_cases)
+
+st.subheader(f"EVERY ROW: {value}")
 st.line_chart(df[value].reset_index(drop=True))
 
 st.subheader(f"TOP TEN COUNTRIES BY RECORD COUNT")
@@ -60,5 +64,6 @@ st.pyplot(
         ylabel="",
         autopct="%1.1f%%",
         legend=False,
+        figsize=(6, 6)
     ).get_figure())
 
