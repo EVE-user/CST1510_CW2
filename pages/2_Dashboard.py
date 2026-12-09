@@ -8,7 +8,18 @@ from app_model.db import connect_database
 from app_model.records import get_all_records
 from app_model.session import require_login
 
+
+
 st.set_page_config(page_title="📋 DASHBOARD", layout="wide")
+
+with st.sidebar:
+    st.image(
+        "/Users/user/Desktop/CST1510/CST1510_CW2/Covid-19 or Coronavirus with copy space 3D Render.jpg",
+        use_container_width=True
+    )
+    st.markdown("### 🦠 CovidPedia")
+    st.caption("COVID-19 Data Explorer")
+    
 require_login()
 
 image_path = "/Users/user/Desktop/CST1510/CST1510_CW2/KMINE 2022_ Pandemie upozornila na důležitost infek... _ preLekára.sk.jpg"

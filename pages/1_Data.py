@@ -9,11 +9,18 @@ from app_model.db import connect_database
 from app_model.records import count_records, get_all_records, get_columns, search_records
 from app_model.session import require_login
 
-st.set_page_config(page_title="📑 DATA", layout="wide")
-require_login()
 
-with open("/Users/user/Desktop/CST1510/CST1510_CW2/Cutaneous Manifestations of COVID-19 in Special Populations.jpg", "rb") as image:
-    encoded_image = base64.b64encode(image.read()).decode()
+st.set_page_config(page_title="📑 DATA", layout="wide")
+
+with st.sidebar:
+    st.image(
+        "/Users/user/Desktop/CST1510/CST1510_CW2/Covid-19 or Coronavirus with copy space 3D Render.jpg",
+        use_container_width=True
+    )
+    st.markdown("### 🦠 CovidPedia")
+    st.caption("COVID-19 Data Explorer")
+
+require_login()
 
 image_path = "/Users/user/Desktop/CST1510/CST1510_CW2/Cutaneous Manifestations of COVID-19 in Special Populations.jpg"
 
