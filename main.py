@@ -1,143 +1,342 @@
 
 """
-main.py - Week 11: the home page. Register and log in here.
+main.py - Week 11: CovidPedia home page and navigation.
 
-Run it:  streamlit run main.py
+Run it: streamlit run main.py
 """
 
 import streamlit as st
+import time
+import base64
+from pathlib import Path
 
 from app_model.db import connect_database
 from app_model.schema import create_user_table
 from app_model.session import init_session, log_in, log_out
 from app_model.users import get_user, login_user, register_user, reset_password
 
+
 st.set_page_config(page_title="CovidPedia🦠", layout="wide")
 
-with st.sidebar:
-    st.image(
-        "/Users/user/Desktop/CST1510/CST1510_CW2/Covid-19 or Coronavirus with copy space 3D Render.jpg",
-        use_container_width=True
-    )
-    st.markdown("### 🦠 CovidPedia")
-    st.caption("COVID-19 Data Explorer")
-    
-init_session()
 
-left,center,right = st.columns([1, 2, 1])
-with center:
-    with st.spinner("🦠 CovidPedia is waking up 🥱 ... Please wait!"):
-               import time
-               time.sleep(2)  # Simulate a delay for loading data
+# CACHE SIDEBAR IMAGE
+@st.cache_data
+def load_sidebar_image(image_path):
+    with open(image_path, "rb") as image_file:
+        return image_file.read()
+
+
+# HOME PAGE
+def home_page():
+
+    # Background image
+    image_path = Path(
+        "/Users/user/Desktop/CST1510/CST1510_CW2/Futuristic COVID-19 Medical World Map.png"
+    )
+
+    with open(image_path, "rb") as image_file:
+        encoded_image = base64.b64encode(image_file.read()).decode()
+
+    st.markdown(f"""
+    <style>
+    .stApp {{
+        background-image: linear-gradient(
+            rgba(0, 20, 50, 0.45),
+            rgba(0, 20, 50, 0.45)
+        ), url("data:image/png;base64,{encoded_image}");
+
+        background-size: cover;
+        background-position: center;
+        background-attachment: fixed;
+    }}
+    </style>
+    """, unsafe_allow_html=True)
+
+    # Loading animation
+    left, center, right = st.columns([1, 2, 1])
+
+    with center:
+        with st.spinner("🦠 CovidPedia is waking up 🥱 ... Please wait !!!"):
+            time.sleep(2)
 
     conn = connect_database()
     create_user_table(conn)
 
+    # Welcome section
+    st.title("Welcome to CovidPedia 🦠")
 
-st.title("Welcome to CovidPedia 🦠")
-st.subheader("A basic space for exploring COVID-19 data and statistics 📊.")
+    st.subheader(
+        "A basic space for exploring COVID-19 data and statistics 📊."
+    )
 
-st.markdown("""
-Explore various aspects of the COVID-19 pandemic, including detailed data-analysis, visualizations and management of records.
-Please log in or register to access the full features of the application.
-Whether you want to browse the records, explore various trends across multiplle countries or manage the database by adding your own rows, everything is available and prepared for yopur easy navigation. Enjoy your stay! 😄
-""")
-st.divider()
+    st.markdown("""
+    Explore various aspects of the COVID-19 pandemic, including detailed data-analysis, visualizations and management of records.
 
-st.subheader("✨ Explore CovidPedia")
+    Please log in or register to access the full features of the application.
 
-col1, col2, col3 = st.columns(3)
+    Whether you want to browse the records, explore various trends across multiple countries or manage the database by adding your own rows, everything is available and prepared for your easy navigation. Enjoy your stay! 😄
+    """)
 
-with col1:
-    st.markdown("### 🗃️ Data")
-    st.write("""Browse the COVID-19 records, search and sort them to find the information you need.""")
+    st.divider()
 
-    st.image("https://cdn-icons-png.flaticon.com/512/2813/2813483.png", width=70)
+    # Explore section
+    st.subheader("✨ Explore CovidPedia")
 
-with col2:
-    st.markdown("### 📊 Dashboard")
-    st.write("""Explore COVID-19 data through various statistics and visualizations, including charts and
-graphs.""")
-    st.image("https://cdn-icons-png.flaticon.com/512/3091/3091130.png", width=70)
+    col1, col2, col3 = st.columns(3)
 
-with col3:
-    st.markdown("### 📝 Manage")
-    st.write("""Add, edit and delete database records to keep the data up-to-date.""")
-    st.image("https://img.icons8.com/fluency/96/edit-property.png", width=70)
+    with col1:
+        st.markdown("### 🗃️ Data")
+        st.write(
+            "Browse the COVID-19 records, search and sort them to find the information you need."
+        )
+        st.image(
+            "https://cdn-icons-png.flaticon.com/512/2813/2813483.png",
+            width=70
+        )
 
-st.divider()
- 
-if st.session_state["logged_in"]:
-    st.success(f"You are successfully logged in as {st.session_state['username']}😄.")
-    st.write("Use the menu on the left ⬅ to navigate to the other pages.")
-    if st.button("Log out"):
-        log_out()
-        st.rerun()
-else:
-    login_tab, register_tab = st.tabs(["Log in", "Register"])
+    with col2:
+        st.markdown("### 📊 Dashboard")
+        st.write(
+            "Explore COVID-19 data through various statistics and visualizations, including charts and graphs."
+        )
+        st.image(
+            "https://cdn-icons-png.flaticon.com/512/3091/3091130.png",
+            width=70
+        )
 
-    with login_tab:
-        with st.form("login_form"):
-            username = st.text_input("Username")
-            password = st.text_input("Password", type="password")
-            remember_me = st.checkbox("Remember me 🙌")
-            submitted = st.form_submit_button("Log in")
-        if submitted:
-            ok, message = login_user(conn, username, password)
-            if ok:
-                user = get_user(conn, username.strip())
-                log_in(user[1], user[3])
-                st.rerun()
-            else:
-                st.error(message)
+    with col3:
+        st.markdown("### 📝 Manage")
+        st.write(
+            "Add, edit and delete database records to keep the data up-to-date."
+        )
+        st.image(
+            "https://img.icons8.com/fluency/96/edit-property.png",
+            width=70
+        )
 
-        if st.button("Show password hint 🕵️", type="tertiary"):
-            user = get_user(conn, username.strip())
-            if user is None:
-                st.warning("Type your username first to see the password hint.")
-            elif user[4]:
-                st.markdown(f"<u>Password hint</u>: {user[4]}", unsafe_allow_html=True)
-            else:
-                st.markdown("<u>Password hint</u>: No passwordhint was set for this user.", unsafe_allow_html=True)
+    st.divider()
 
-        if st.button("Forgot password?", type="tertiary"):
-            if not username.strip():
-                st.warning("Type your username first to reset the password.")
-            else:
-                st.session_state["show_reset"] = True
+    # Login and registration
+    if st.session_state["logged_in"]:
 
-        if st.session_state.get("show_reset", False):
-            new_password = st.text_input("New password (8+ characters)", type="password")
-            confirm_password = st.text_input("Confirm new password", type="password")
+        st.success(
+            f"You are successfully logged in as {st.session_state['username']}😄."
+        )
 
-            if st.button("Reset password"):
-                if new_password != confirm_password:
-                    st.error("The two passwords do not match.")
+        st.write("Use the menu on the left ⬅ to navigate to the other pages.")
+
+        if st.button("Log out"):
+            log_out()
+            st.rerun()
+
+    else:
+
+        login_tab, register_tab = st.tabs(["Log in", "Register"])
+
+        with login_tab:
+
+            with st.form("login_form"):
+                username = st.text_input("Username")
+                password = st.text_input("Password", type="password")
+                remember_me = st.checkbox("Remember me 🙌")
+                submitted = st.form_submit_button("Log in")
+
+            if submitted:
+                ok, message = login_user(conn, username, password)
+
+                if ok:
+                    user = get_user(conn, username.strip())
+                    log_in(user[1], user[3])
+                    st.rerun()
                 else:
-                    ok, message = reset_password(conn, new_password)
+                    st.error(message)
+
+            if st.button("Show password hint 🕵️", type="tertiary"):
+
+                user = get_user(conn, username.strip())
+
+                if user is None:
+                    st.warning("Type your username first to see the password hint.")
+
+                elif user[4]:
+                    st.markdown(
+                        f"<u>Password hint</u>: {user[4]}",
+                        unsafe_allow_html=True
+                    )
+
+                else:
+                    st.markdown(
+                        "<u>Password hint</u>: No password hint was set for this user.",
+                        unsafe_allow_html=True
+                    )
+
+            if st.button("Forgot password?", type="tertiary"):
+
+                if not username.strip():
+                    st.warning("Type your username first to reset the password.")
+                else:
+                    st.session_state["show_reset"] = True
+
+            if st.session_state.get("show_reset", False):
+
+                new_password = st.text_input(
+                    "New password (8+ characters)",
+                    type="password"
+                )
+
+                confirm_password = st.text_input(
+                    "Confirm new password",
+                    type="password"
+                )
+
+                if st.button("Reset password"):
+
+                    if new_password != confirm_password:
+                        st.error("The two passwords do not match.")
+
+                    else:
+                        ok, message = reset_password(conn, new_password)
+
+                        if ok:
+                            st.success(message)
+                        else:
+                            st.error(message)
+
+        with register_tab:
+
+            with st.form("register_form"):
+
+                new_name = st.text_input("Choose a username")
+
+                new_password = st.text_input(
+                    "Choose a password (8+ characters)",
+                    type="password",
+                    key="reset_password"
+                )
+
+                confirm = st.text_input(
+                    "Confirm password",
+                    type="password",
+                    key="reset_confirm_pasword"
+                )
+
+                password_hint = st.text_input("Password hint (optional)")
+
+                registered = st.form_submit_button("Register")
+
+            if registered:
+
+                if not new_name or not new_password:
+                    st.error("Username and password cannot be empty.")
+
+                elif new_password != confirm:
+                    st.error("The two passwords do not match.")
+
+                else:
+                    ok, message = register_user(
+                        conn,
+                        new_name,
+                        new_password,
+                        password_hint
+                    )
+
                     if ok:
                         st.success(message)
                     else:
                         st.error(message)
 
-    with register_tab:
-        with st.form("register_form"):
-            new_name = st.text_input("Choose a username")
-            new_password = st.text_input("Choose a password (8+ characters)", type="password", key="reset_password")
-            confirm = st.text_input("Confirm password", type="password", key="reset_confirm_pasword")
-            password_hint = st.text_input("Password hint (optional)")
-            registered = st.form_submit_button("Register")
+    conn.close()
 
-        if registered:
-            if not new_name or not new_password:
-                st.error("Username and password cannot be empty.")
-            elif new_password != confirm:
-                st.error("The two passwords do not match.")
-            else:
-                ok, message = register_user(conn, new_name, new_password, password_hint)
-                if ok:
-                    st.success(message)
-                else:
-                    st.error(message)
 
-conn.close()
+# NAVIGATION
+home = st.Page(home_page, title="Home", icon="🏠", default=True)
+
+data = st.Page(
+    "pages/1_Data.py",
+    title="Data",
+    icon="📑"
+)
+
+dashboard = st.Page(
+    "pages/2_Dashboard.py",
+    title="Dashboard",
+    icon="📊"
+)
+
+manage = st.Page(
+    "pages/3_Manage.py",
+    title="Manage",
+    icon="📝"
+)
+
+ask_ai = st.Page(
+    "pages/4_Ask_AI.py",
+    title="Ask AI",
+    icon="🤖"
+)
+
+profile = st.Page(
+    "pages/5_Profile.py",
+    title="Profile",
+    icon="👤"
+)
+
+pg = st.navigation([
+    home,
+    data,
+    dashboard,
+    manage,
+    ask_ai,
+    profile
+])
+
+
+# INITIALISE SESSION
+init_session()
+
+
+# SIDEBAR
+with st.sidebar:
+
+    # Display sidebar image
+    sidebar_image = (
+        Path(__file__).parent /
+        "Covid-19 or Coronavirus with copy space 3D Render.jpg"
+    )
+
+    if sidebar_image.is_file():
+        image_bytes = load_sidebar_image(str(sidebar_image))
+        st.image(image_bytes, use_container_width=True)
+    else:
+        st.error("Sidebar image not found. Check the image filename.")
+
+    st.markdown("### 🦠 CovidPedia")
+    st.caption("COVID-19 Data Explorer")
+
+    st.divider()
+
+    if st.session_state["logged_in"]:
+
+        st.markdown("### 👤 My Profile")
+        st.divider()
+
+        st.markdown(
+            f"**{st.session_state['username']}** is logged in."
+        )
+
+        st.caption("CovidPedia Member")
+        st.success("🟢 Online")
+
+        if st.button("Log out", use_container_width=True):
+            log_out()
+            st.rerun()
+
+    else:
+
+        st.markdown("### 👤 Guest Profile")
+        st.caption("You are currently browsing as a guest")
+        st.info("Log in or register to access all features.")
+
+
+# RUN SELECTED PAGE
+pg.run()
