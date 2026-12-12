@@ -30,9 +30,21 @@ from app_model.users import (
 )
 
 
+# PAGE SETTINGS
 st.set_page_config(
     page_title="CovidPedia🦠",
     layout="wide"
+)
+
+
+# PROJECT IMAGE PATHS
+PROJECT_FOLDER = Path(__file__).resolve().parent
+
+HOME_IMAGE = PROJECT_FOLDER / "Futuristic COVID-19 Medical World Map.png"
+
+SIDEBAR_IMAGE = (
+    PROJECT_FOLDER /
+    "Covid-19 or Coronavirus with copy space 3D Render.jpg"
 )
 
 
@@ -82,31 +94,39 @@ def generate_qr_code(secret, username):
 def home_page():
 
     # BACKGROUND IMAGE
-    image_path = Path(
-        "/Users/user/Desktop/CST1510/CST1510_CW2/Futuristic COVID-19 Medical World Map.png"
-    )
+    if HOME_IMAGE.is_file():
 
-    if image_path.is_file():
-
-        with open(image_path, "rb") as image_file:
+        with open(HOME_IMAGE, "rb") as image_file:
             encoded_image = base64.b64encode(
                 image_file.read()
             ).decode()
 
-        st.markdown(f"""
-        <style>
-        .stApp {{
-            background-image: linear-gradient(
-                rgba(0, 20, 50, 0.45),
-                rgba(0, 20, 50, 0.45)
-            ), url("data:image/png;base64,{encoded_image}");
+        st.markdown(
+            f"""
+            <style>
+            .stApp {{
+                background-image:
+                    linear-gradient(
+                        rgba(0, 20, 50, 0.45),
+                        rgba(0, 20, 50, 0.45)
+                    ),
+                    url("data:image/png;base64,{encoded_image}");
 
-            background-size: cover;
-            background-position: center;
-            background-attachment: fixed;
-        }}
-        </style>
-        """, unsafe_allow_html=True)
+                background-size: cover;
+                background-position: center;
+                background-attachment: fixed;
+                background-repeat: no-repeat;
+            }}
+            </style>
+            """,
+            unsafe_allow_html=True
+        )
+
+    else:
+        st.warning(
+            "Home background image not found. "
+            "Please check that the image is uploaded to GitHub."
+        )
 
     # LOADING ANIMATION
     left, center, right = st.columns([1, 2, 1])
@@ -117,6 +137,7 @@ def home_page():
         ):
             time.sleep(2)
 
+    # DATABASE
     conn = connect_database()
     create_user_table(conn)
 
@@ -128,11 +149,15 @@ def home_page():
     )
 
     st.markdown("""
-    Explore various aspects of the COVID-19 pandemic, including detailed data-analysis, visualizations and management of records.
+    Explore various aspects of the COVID-19 pandemic, including
+    detailed data-analysis, visualizations and management of records.
 
     Please log in or register to access the full features of the application.
 
-    Whether you want to browse the records, explore various trends across multiple countries or manage the database by adding your own rows, everything is available and prepared for your easy navigation. Enjoy your stay! 😄
+    Whether you want to browse the records, explore various trends across
+    multiple countries or manage the database by adding your own rows,
+    everything is available and prepared for your easy navigation.
+    Enjoy your stay! 😄
     """)
 
     st.divider()
@@ -144,9 +169,12 @@ def home_page():
 
     with col1:
         st.markdown("### 🗃️ Data")
+
         st.write(
-            "Browse the COVID-19 records, search and sort them to find the information you need."
+            "Browse the COVID-19 records, search and sort them "
+            "to find the information you need."
         )
+
         st.image(
             "https://cdn-icons-png.flaticon.com/512/2813/2813483.png",
             width=70
@@ -154,9 +182,12 @@ def home_page():
 
     with col2:
         st.markdown("### 📊 Dashboard")
+
         st.write(
-            "Explore COVID-19 data through various statistics and visualizations, including charts and graphs."
+            "Explore COVID-19 data through various statistics "
+            "and visualizations, including charts and graphs."
         )
+
         st.image(
             "https://cdn-icons-png.flaticon.com/512/3091/3091130.png",
             width=70
@@ -164,9 +195,12 @@ def home_page():
 
     with col3:
         st.markdown("### 📝 Manage")
+
         st.write(
-            "Add, edit and delete database records to keep the data up-to-date."
+            "Add, edit and delete database records "
+            "to keep the data up-to-date."
         )
+
         st.image(
             "https://img.icons8.com/fluency/96/edit-property.png",
             width=70
@@ -260,7 +294,8 @@ def home_page():
                 )
 
                 st.write(
-                    "Open Google Authenticator on your phone and scan this QR code."
+                    "Open Google Authenticator on your phone "
+                    "and scan this QR code."
                 )
 
                 qr_image = generate_qr_code(secret, username)
@@ -272,7 +307,8 @@ def home_page():
                 )
 
                 st.write(
-                    "Enter the six-digit code displayed in Google Authenticator."
+                    "Enter the six-digit code displayed in "
+                    "Google Authenticator."
                 )
 
                 with st.form("enable_2fa_form"):
@@ -644,20 +680,15 @@ pg = st.navigation([
 
 with st.sidebar:
 
-    sidebar_image = (
-        Path(__file__).parent /
-        "Covid-19 or Coronavirus with copy space 3D Render.jpg"
-    )
-
-    if sidebar_image.is_file():
+    if SIDEBAR_IMAGE.is_file():
 
         image_bytes = load_sidebar_image(
-            str(sidebar_image)
+            str(SIDEBAR_IMAGE)
         )
 
         st.image(
             image_bytes,
-            use_container_width=True
+            width="stretch"
         )
 
     else:
@@ -686,7 +717,7 @@ with st.sidebar:
 
         if st.button(
             "Log out",
-            use_container_width=True
+            width="stretch"
         ):
 
             log_out()
