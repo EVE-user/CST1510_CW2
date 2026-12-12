@@ -23,7 +23,7 @@ require_login()
 
 
 # BACKGROUND IMAGE
-image_path = str(Path(__file__).resolve().parent.parent / "KMINE 2022_ Pandemie upozornila na důležitost infek... _ preLekára.sk.jpg"
+image_path = str(Path(__file__).resolve().parent.parent / "KMINE 2022_ Pandemie upozornila na důležitost infek... _ preLekára.sk.jpg")
 
 with open(image_path, "rb") as image:
     encoded_image = base64.b64encode(image.read()).decode()

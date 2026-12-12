@@ -19,7 +19,7 @@ require_login()
 
 
 # BACKGROUND IMAGE
-image_path = str(Path(__file__).resolve().parent.parent / "Cutaneous Manifestations of COVID-19 in Special Populations.jpg"
+image_path = str(Path(__file__).resolve().parent.parent / "Cutaneous Manifestations of COVID-19 in Special Populations.jpg")
 
 with open(image_path, "rb") as image:
     encoded_image = base64.b64encode(image.read()).decode()
