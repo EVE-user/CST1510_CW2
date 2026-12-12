@@ -20,7 +20,7 @@ require_login()
 
 
 # BACKGROUND IMAGE
-image_path = "/Users/user/Desktop/CST1510/CST1510_CW2/The Impact of EMR in Long-Term Care Settings.jpg"
+image_path = str(Path(__file__).resolve().parent.parent / "The Impact of EMR in Long-Term Care Settings.jpg"
 
 with open(image_path, "rb") as image:
     encoded_image = base64.b64encode(image.read()).decode()

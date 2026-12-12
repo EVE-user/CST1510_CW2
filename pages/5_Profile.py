@@ -21,7 +21,7 @@ st.set_page_config(
 )
 
 # BACKGROUND IMAGE
-image_path = "/Users/user/Desktop/CST1510/CST1510_CW2/Tympany AI Driven Nurse Scheduling Revolution in Healthcare.jpg"
+image_path = str(Path(__file__).resolve().parent.parent / "Tympany AI Driven Nurse Scheduling Revolution in Healthcare.jpg"
 
 try:
     with open(image_path, "rb") as image_file:
