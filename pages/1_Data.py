@@ -9,6 +9,7 @@ import base64
 from app_model.db import connect_database
 from app_model.records import count_records, get_all_records, get_columns, search_records
 from app_model.session import require_login
+from pathlib import Path
 
 
 st.set_page_config(page_title="📑 DATA", layout="wide", page_icon="📑")

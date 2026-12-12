@@ -7,6 +7,7 @@ from io import BytesIO
 
 from app_model.db import connect_database
 from app_model.session import require_login
+from pathlib import Path
 from app_model.users import (
     get_user,
     save_two_factor_secret,
