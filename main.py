@@ -8,15 +8,48 @@ Run it: streamlit run main.py
 import streamlit as st
 import time
 import base64
+import pyotp
+import qrcode
+
+from io import BytesIO
 from pathlib import Path
 
 from app_model.db import connect_database
 from app_model.schema import create_user_table
 from app_model.session import init_session, log_in, log_out
-from app_model.users import get_user, login_user, register_user, reset_password
+from app_model.users import (
+    get_user,
+    login_user,
+    register_user,
+    reset_password,
+    save_two_factor_secret,
+    enable_two_factor,
+    disable_two_factor,
+    is_two_factor_enabled,
+    get_two_factor_secret
+)
 
 
-st.set_page_config(page_title="CovidPedia🦠", layout="wide")
+st.set_page_config(
+    page_title="CovidPedia🦠",
+    layout="wide"
+)
+
+
+# INITIALISE SESSION
+init_session()
+
+defaults = {
+    "pending_2fa_username": "",
+    "pending_2fa_role": "",
+    "two_factor_verified": False,
+    "setup_2fa_secret": None,
+    "show_reset": False
+}
+
+for key, value in defaults.items():
+    if key not in st.session_state:
+        st.session_state[key] = value
 
 
 # CACHE SIDEBAR IMAGE
@@ -26,43 +59,68 @@ def load_sidebar_image(image_path):
         return image_file.read()
 
 
+# GENERATE QR CODE
+def generate_qr_code(secret, username):
+
+    totp = pyotp.TOTP(secret)
+
+    uri = totp.provisioning_uri(
+        name=username,
+        issuer_name="CovidPedia"
+    )
+
+    qr = qrcode.make(uri)
+
+    image = BytesIO()
+    qr.save(image, format="PNG")
+    image.seek(0)
+
+    return image
+
+
 # HOME PAGE
 def home_page():
 
-    # Background image
+    # BACKGROUND IMAGE
     image_path = Path(
         "/Users/user/Desktop/CST1510/CST1510_CW2/Futuristic COVID-19 Medical World Map.png"
     )
 
-    with open(image_path, "rb") as image_file:
-        encoded_image = base64.b64encode(image_file.read()).decode()
+    if image_path.is_file():
 
-    st.markdown(f"""
-    <style>
-    .stApp {{
-        background-image: linear-gradient(
-            rgba(0, 20, 50, 0.45),
-            rgba(0, 20, 50, 0.45)
-        ), url("data:image/png;base64,{encoded_image}");
+        with open(image_path, "rb") as image_file:
+            encoded_image = base64.b64encode(
+                image_file.read()
+            ).decode()
 
-        background-size: cover;
-        background-position: center;
-        background-attachment: fixed;
-    }}
-    </style>
-    """, unsafe_allow_html=True)
+        st.markdown(f"""
+        <style>
+        .stApp {{
+            background-image: linear-gradient(
+                rgba(0, 20, 50, 0.45),
+                rgba(0, 20, 50, 0.45)
+            ), url("data:image/png;base64,{encoded_image}");
 
-    # Loading animation
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+        }}
+        </style>
+        """, unsafe_allow_html=True)
+
+    # LOADING ANIMATION
     left, center, right = st.columns([1, 2, 1])
 
     with center:
-        with st.spinner("🦠 CovidPedia is waking up 🥱 ... Please wait !!!"):
+        with st.spinner(
+            "🦠 CovidPedia is waking up 🥱 ... Please wait !!!"
+        ):
             time.sleep(2)
 
     conn = connect_database()
     create_user_table(conn)
 
-    # Welcome section
+    # WELCOME SECTION
     st.title("Welcome to CovidPedia 🦠")
 
     st.subheader(
@@ -79,7 +137,7 @@ def home_page():
 
     st.divider()
 
-    # Explore section
+    # EXPLORE SECTION
     st.subheader("✨ Explore CovidPedia")
 
     col1, col2, col3 = st.columns(3)
@@ -116,140 +174,431 @@ def home_page():
 
     st.divider()
 
-    # Login and registration
+    # LOGIN AND REGISTRATION
+
     if st.session_state["logged_in"]:
 
+        username = st.session_state["username"]
+
         st.success(
-            f"You are successfully logged in as {st.session_state['username']}😄."
+            f"You are successfully logged in as {username} 😄."
         )
 
-        st.write("Use the menu on the left ⬅ to navigate to the other pages.")
+        st.write(
+            "Use the menu on the left ⬅ to navigate to the other pages."
+        )
+
+        # TWO-FACTOR AUTHENTICATION SETTINGS
+        st.divider()
+        st.subheader("🔐 Account Security")
+
+        if is_two_factor_enabled(conn, username):
+
+            st.success(
+                "Two-factor authentication is enabled for your account."
+            )
+
+            st.write(
+                "Your account is protected by Google Authenticator."
+            )
+
+            with st.form("disable_2fa_form"):
+
+                disable_code = st.text_input(
+                    "Enter your current 6-digit authenticator code",
+                    max_chars=6
+                )
+
+                disable_submitted = st.form_submit_button(
+                    "Disable 2FA"
+                )
+
+            if disable_submitted:
+
+                secret = get_two_factor_secret(conn, username)
+
+                if secret and pyotp.TOTP(secret).verify(
+                    disable_code.strip(),
+                    valid_window=1
+                ):
+
+                    disable_two_factor(conn, username)
+
+                    st.session_state["setup_2fa_secret"] = None
+
+                    st.success(
+                        "Two-factor authentication disabled successfully."
+                    )
+
+                    st.rerun()
+
+                else:
+                    st.error("Incorrect authentication code.")
+
+        else:
+
+            st.info(
+                "Two-factor authentication is currently disabled."
+            )
+
+            if st.session_state["setup_2fa_secret"] is None:
+
+                if st.button("Enable Two-Factor Authentication 🔐"):
+
+                    st.session_state["setup_2fa_secret"] = (
+                        pyotp.random_base32()
+                    )
+
+                    st.rerun()
+
+            if st.session_state["setup_2fa_secret"]:
+
+                secret = st.session_state["setup_2fa_secret"]
+
+                st.markdown(
+                    "### Step 1: Scan your QR code"
+                )
+
+                st.write(
+                    "Open Google Authenticator on your phone and scan this QR code."
+                )
+
+                qr_image = generate_qr_code(secret, username)
+
+                st.image(qr_image, width=220)
+
+                st.markdown(
+                    "### Step 2: Verify your authenticator"
+                )
+
+                st.write(
+                    "Enter the six-digit code displayed in Google Authenticator."
+                )
+
+                with st.form("enable_2fa_form"):
+
+                    setup_code = st.text_input(
+                        "6-digit verification code",
+                        max_chars=6
+                    )
+
+                    setup_submitted = st.form_submit_button(
+                        "Verify and enable 2FA"
+                    )
+
+                if setup_submitted:
+
+                    if pyotp.TOTP(secret).verify(
+                        setup_code.strip(),
+                        valid_window=1
+                    ):
+
+                        save_two_factor_secret(
+                            conn,
+                            username,
+                            secret
+                        )
+
+                        enable_two_factor(
+                            conn,
+                            username
+                        )
+
+                        st.session_state["setup_2fa_secret"] = None
+
+                        st.success(
+                            "Two-factor authentication enabled successfully! 🎉"
+                        )
+
+                        st.rerun()
+
+                    else:
+                        st.error(
+                            "Incorrect code. Please try again."
+                        )
+
+                if st.button("Cancel 2FA setup"):
+
+                    st.session_state["setup_2fa_secret"] = None
+                    st.rerun()
+
+        # LOGOUT
+        st.divider()
 
         if st.button("Log out"):
+
             log_out()
+
+            st.session_state["setup_2fa_secret"] = None
+
             st.rerun()
 
     else:
 
-        login_tab, register_tab = st.tabs(["Log in", "Register"])
+        # PENDING TWO-FACTOR VERIFICATION
+        if st.session_state["pending_2fa_username"]:
 
-        with login_tab:
+            st.subheader("🔐 Two-Factor Authentication")
 
-            with st.form("login_form"):
-                username = st.text_input("Username")
-                password = st.text_input("Password", type="password")
-                remember_me = st.checkbox("Remember me 🙌")
-                submitted = st.form_submit_button("Log in")
+            st.info(
+                f"Welcome back, {st.session_state['pending_2fa_username']}! "
+                "Enter your Google Authenticator code to continue."
+            )
 
-            if submitted:
-                ok, message = login_user(conn, username, password)
+            with st.form("login_2fa_form"):
 
-                if ok:
-                    user = get_user(conn, username.strip())
+                verification_code = st.text_input(
+                    "Enter your 6-digit code",
+                    max_chars=6
+                )
+
+                verify_submitted = st.form_submit_button(
+                    "Verify and log in"
+                )
+
+            if verify_submitted:
+
+                pending_username = (
+                    st.session_state["pending_2fa_username"]
+                )
+
+                user = get_user(conn, pending_username)
+
+                if (
+                    user is not None
+                    and user[6]
+                    and user[5]
+                    and pyotp.TOTP(user[5]).verify(
+                        verification_code.strip(),
+                        valid_window=1
+                    )
+                ):
+
                     log_in(user[1], user[3])
+
+                    st.success("Login successful! 😄")
                     st.rerun()
+
                 else:
-                    st.error(message)
-
-            if st.button("Show password hint 🕵️", type="tertiary"):
-
-                user = get_user(conn, username.strip())
-
-                if user is None:
-                    st.warning("Type your username first to see the password hint.")
-
-                elif user[4]:
-                    st.markdown(
-                        f"<u>Password hint</u>: {user[4]}",
-                        unsafe_allow_html=True
+                    st.error(
+                        "Incorrect verification code. Please try again."
                     )
 
-                else:
-                    st.markdown(
-                        "<u>Password hint</u>: No password hint was set for this user.",
-                        unsafe_allow_html=True
+            if st.button("Cancel login"):
+
+                st.session_state["pending_2fa_username"] = ""
+                st.session_state["pending_2fa_role"] = ""
+
+                st.rerun()
+
+        else:
+
+            login_tab, register_tab = st.tabs(
+                ["Log in", "Register"]
+            )
+
+            # LOGIN
+            with login_tab:
+
+                with st.form("login_form"):
+
+                    username = st.text_input("Username")
+
+                    password = st.text_input(
+                        "Password",
+                        type="password"
                     )
 
-            if st.button("Forgot password?", type="tertiary"):
+                    remember_me = st.checkbox("Remember me 🙌")
 
-                if not username.strip():
-                    st.warning("Type your username first to reset the password.")
-                else:
-                    st.session_state["show_reset"] = True
+                    submitted = st.form_submit_button("Log in")
 
-            if st.session_state.get("show_reset", False):
+                if submitted:
 
-                new_password = st.text_input(
-                    "New password (8+ characters)",
-                    type="password"
-                )
-
-                confirm_password = st.text_input(
-                    "Confirm new password",
-                    type="password"
-                )
-
-                if st.button("Reset password"):
-
-                    if new_password != confirm_password:
-                        st.error("The two passwords do not match.")
-
-                    else:
-                        ok, message = reset_password(conn, new_password)
-
-                        if ok:
-                            st.success(message)
-                        else:
-                            st.error(message)
-
-        with register_tab:
-
-            with st.form("register_form"):
-
-                new_name = st.text_input("Choose a username")
-
-                new_password = st.text_input(
-                    "Choose a password (8+ characters)",
-                    type="password",
-                    key="reset_password"
-                )
-
-                confirm = st.text_input(
-                    "Confirm password",
-                    type="password",
-                    key="reset_confirm_pasword"
-                )
-
-                password_hint = st.text_input("Password hint (optional)")
-
-                registered = st.form_submit_button("Register")
-
-            if registered:
-
-                if not new_name or not new_password:
-                    st.error("Username and password cannot be empty.")
-
-                elif new_password != confirm:
-                    st.error("The two passwords do not match.")
-
-                else:
-                    ok, message = register_user(
+                    ok, message = login_user(
                         conn,
-                        new_name,
-                        new_password,
-                        password_hint
+                        username,
+                        password
                     )
 
                     if ok:
-                        st.success(message)
+
+                        user = get_user(conn, username.strip())
+
+                        # CHECK WHETHER 2FA IS ENABLED
+                        if user[6] and user[5]:
+
+                            st.session_state[
+                                "pending_2fa_username"
+                            ] = user[1]
+
+                            st.session_state[
+                                "pending_2fa_role"
+                            ] = user[3]
+
+                            st.rerun()
+
+                        else:
+
+                            log_in(user[1], user[3])
+                            st.rerun()
+
                     else:
                         st.error(message)
+
+                # PASSWORD HINT
+                if st.button(
+                    "Show password hint 🕵️",
+                    type="tertiary"
+                ):
+
+                    user = get_user(conn, username.strip())
+
+                    if user is None:
+
+                        st.warning(
+                            "Type your username first to see the password hint."
+                        )
+
+                    elif user[4]:
+
+                        st.markdown(
+                            f"<u>Password hint</u>: {user[4]}",
+                            unsafe_allow_html=True
+                        )
+
+                    else:
+
+                        st.markdown(
+                            "<u>Password hint</u>: No password hint was set for this user.",
+                            unsafe_allow_html=True
+                        )
+
+                # FORGOT PASSWORD
+                if st.button(
+                    "Forgot password?",
+                    type="tertiary"
+                ):
+
+                    if not username.strip():
+
+                        st.warning(
+                            "Type your username first to reset the password."
+                        )
+
+                    else:
+
+                        st.session_state["show_reset"] = True
+                        st.session_state["reset_username"] = username.strip()
+
+                if st.session_state.get("show_reset", False):
+
+                    st.subheader("Reset your password")
+
+                    new_password = st.text_input(
+                        "New password (8+ characters)",
+                        type="password"
+                    )
+
+                    confirm_password = st.text_input(
+                        "Confirm new password",
+                        type="password"
+                    )
+
+                    if st.button("Reset password"):
+
+                        if new_password != confirm_password:
+
+                            st.error(
+                                "The two passwords do not match."
+                            )
+
+                        else:
+
+                            ok, message = reset_password(
+                                conn,
+                                st.session_state["reset_username"],
+                                new_password
+                            )
+
+                            if ok:
+
+                                st.success(message)
+
+                                st.session_state["show_reset"] = False
+
+                            else:
+                                st.error(message)
+
+            # REGISTRATION
+            with register_tab:
+
+                with st.form("register_form"):
+
+                    new_name = st.text_input(
+                        "Choose a username"
+                    )
+
+                    new_password = st.text_input(
+                        "Choose a password (8+ characters)",
+                        type="password",
+                        key="register_password"
+                    )
+
+                    confirm = st.text_input(
+                        "Confirm password",
+                        type="password",
+                        key="register_confirm_password"
+                    )
+
+                    password_hint = st.text_input(
+                        "Password hint (optional)"
+                    )
+
+                    registered = st.form_submit_button(
+                        "Register"
+                    )
+
+                if registered:
+
+                    if not new_name or not new_password:
+
+                        st.error(
+                            "Username and password cannot be empty."
+                        )
+
+                    elif new_password != confirm:
+
+                        st.error(
+                            "The two passwords do not match."
+                        )
+
+                    else:
+
+                        ok, message = register_user(
+                            conn,
+                            new_name,
+                            new_password,
+                            password_hint
+                        )
+
+                        if ok:
+                            st.success(message)
+
+                        else:
+                            st.error(message)
 
     conn.close()
 
 
 # NAVIGATION
-home = st.Page(home_page, title="Home", icon="🏠", default=True)
+
+home = st.Page(
+    home_page,
+    title="Home",
+    icon="🏠",
+    default=True
+)
 
 data = st.Page(
     "pages/1_Data.py",
@@ -291,24 +640,31 @@ pg = st.navigation([
 ])
 
 
-# INITIALISE SESSION
-init_session()
-
-
 # SIDEBAR
+
 with st.sidebar:
 
-    # Display sidebar image
     sidebar_image = (
         Path(__file__).parent /
         "Covid-19 or Coronavirus with copy space 3D Render.jpg"
     )
 
     if sidebar_image.is_file():
-        image_bytes = load_sidebar_image(str(sidebar_image))
-        st.image(image_bytes, use_container_width=True)
+
+        image_bytes = load_sidebar_image(
+            str(sidebar_image)
+        )
+
+        st.image(
+            image_bytes,
+            use_container_width=True
+        )
+
     else:
-        st.error("Sidebar image not found. Check the image filename.")
+
+        st.error(
+            "Sidebar image not found. Check the image filename."
+        )
 
     st.markdown("### 🦠 CovidPedia")
     st.caption("COVID-19 Data Explorer")
@@ -318,6 +674,7 @@ with st.sidebar:
     if st.session_state["logged_in"]:
 
         st.markdown("### 👤 My Profile")
+
         st.divider()
 
         st.markdown(
@@ -327,15 +684,28 @@ with st.sidebar:
         st.caption("CovidPedia Member")
         st.success("🟢 Online")
 
-        if st.button("Log out", use_container_width=True):
+        if st.button(
+            "Log out",
+            use_container_width=True
+        ):
+
             log_out()
+
+            st.session_state["setup_2fa_secret"] = None
+
             st.rerun()
 
     else:
 
         st.markdown("### 👤 Guest Profile")
-        st.caption("You are currently browsing as a guest")
-        st.info("Log in or register to access all features.")
+
+        st.caption(
+            "You are currently browsing as a guest"
+        )
+
+        st.info(
+            "Log in or register to access all features."
+        )
 
 
 # RUN SELECTED PAGE
