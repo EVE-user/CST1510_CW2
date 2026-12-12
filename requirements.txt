@@ -4,3 +4,5 @@ bcrypt
 streamlit
 openai
 pytest
+pyotp
+qrcode[pil]
