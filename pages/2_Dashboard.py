@@ -30,6 +30,23 @@ require_login()
 PROJECT_FOLDER = Path(__file__).resolve().parent.parent
 
 
+# DASHBOARD STYLING
+st.markdown("""
+<style>
+div[data-testid="stMetric"] {
+    min-height: 125px;
+    height: 125px;
+    padding: 20px;
+    border: 1px solid rgba(128, 128, 128, 0.3);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+</style>
+""", unsafe_allow_html=True)
+
+
 # BACKGROUND IMAGE
 image_path = (
     PROJECT_FOLDER
@@ -68,11 +85,7 @@ if image_path.is_file():
     )
 
 else:
-    st.warning(
-        "Background image not found. "
-        "Please check that the image is uploaded to GitHub "
-        "with the correct filename."
-    )
+    st.warning("Background image not found. Please check its filename.")
 
 
 # DASHBOARD TITLE
@@ -165,15 +178,18 @@ if df.empty:
 # HEADLINE NUMBERS
 c1, c2, c3 = st.columns(3)
 
-c1.metric("COUNTRIES", df[category].nunique())
+c1.metric(
+    "🌍 COUNTRIES",
+    f"{df[category].nunique():,}"
+)
 
 c2.metric(
-    f"AVERAGE {value.upper()}",
+    f"📊 AVERAGE {value.upper()}",
     f"{df[value].mean():,.2f}"
 )
 
 c3.metric(
-    f"HIGHEST {value.upper()}",
+    f"📈 HIGHEST {value.upper()}",
     f"{df[value].max():,.0f}"
 )
 
@@ -187,7 +203,7 @@ top_countries = (
 )
 
 
-# CHARTS
+# BAR AND PIE CHARTS
 left, right = st.columns(2)
 
 with left:
@@ -218,11 +234,24 @@ with right:
     plt.close(figure)
 
 
-# DATA TABLE
-st.subheader("COUNTRY STATISTICS")
+# WAVY LINE CHART
+st.subheader(f"{value.upper()} COMPARISON ACROSS TOP 20 COUNTRIES")
 
-st.dataframe(
-    df.sort_values(value, ascending=False),
-    use_container_width=True,
-    hide_index=True
+top_twenty = (
+    df.groupby(category)[value]
+    .sum()
+    .nlargest(20)
+    .reset_index()
+    .sort_values(category)
+    .set_index(category)
+)
+
+st.line_chart(
+    top_twenty,
+    height=350
+)
+
+st.caption(
+    "The line compares the selected measure across the top 20 countries "
+    "in alphabetical order. It does not represent changes over time."
 )
