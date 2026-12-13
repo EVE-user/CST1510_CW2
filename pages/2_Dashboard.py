@@ -1,5 +1,3 @@
-
-
 """
 pages/2_Dashboard.py - Week 11: numbers and charts about the data.
 """
@@ -43,16 +41,6 @@ div[data-testid="stMetric"] {
     display: flex;
     flex-direction: column;
     justify-content: center;
-}
-
-/* Align chart headings */
-div[data-testid="stHorizontalBlock"] {
-    align-items: stretch;
-}
-
-/* Keep chart headings at the same height */
-.chart-heading {
-    height: 65px;
 }
 </style>
 """, unsafe_allow_html=True)
@@ -218,23 +206,25 @@ top_countries = (
 left, right = st.columns(2, gap="large")
 
 with left:
-    st.markdown(
-        f'<div class="chart-heading"><h3>TOP 10 COUNTRIES BY {value.upper()}</h3></div>',
-        unsafe_allow_html=True
+    st.subheader(f"TOP 10 COUNTRIES BY {value.upper()}")
+
+    figure, ax = plt.subplots(figsize=(7, 6))
+
+    top_countries.sort_values().plot(
+        kind="barh",
+        ax=ax
     )
 
-    st.bar_chart(
-        top_countries.sort_values(ascending=True),
-        horizontal=True,
-        height=420
-    )
+    ax.set_xlabel(value.upper())
+    ax.set_ylabel("")
+    figure.tight_layout()
+
+    st.pyplot(figure, use_container_width=True)
+    plt.close(figure)
 
 
 with right:
-    st.markdown(
-        f'<div class="chart-heading"><h3>SHARE OF TOP 10 COUNTRIES BY {value.upper()}</h3></div>',
-        unsafe_allow_html=True
-    )
+    st.subheader(f"SHARE OF TOP 10 COUNTRIES BY {value.upper()}")
 
     figure, ax = plt.subplots(figsize=(7, 6))
 
@@ -245,8 +235,8 @@ with right:
         startangle=90
     )
 
-    ax.set_title(f"Distribution of {value}")
     ax.axis("equal")
+    figure.tight_layout()
 
     st.pyplot(figure, use_container_width=True)
     plt.close(figure)
