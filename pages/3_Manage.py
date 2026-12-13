@@ -4,24 +4,32 @@ pages/3_Manage.py - Week 11: add, edit and delete rows.
 """
 
 import base64
+from pathlib import Path
+
 import pandas as pd
 import streamlit as st
 
 from app_model.db import connect_database
-from app_model.records import add_record, delete_record, get_all_records, get_columns, update_record
+from app_model.records import (
+    add_record,
+    delete_record,
+    get_all_records,
+    get_columns,
+    load_csv,
+    update_record
+)
 from app_model.session import require_login
-from pathlib import Path
 
+
+PROJECT_FOLDER = Path(__file__).resolve().parent.parent
 
 st.set_page_config(page_title="🗂️ MANAGE", layout="wide")
 
-
-# CHECK LOGIN
 require_login()
 
 
 # BACKGROUND IMAGE
-image_path = str(Path(__file__).resolve().parent.parent / "The Impact of EMR in Long-Term Care Settings.jpg")
+image_path = PROJECT_FOLDER / "The Impact of EMR in Long-Term Care Settings.jpg"
 
 with open(image_path, "rb") as image:
     encoded_image = base64.b64encode(image.read()).decode()
@@ -49,10 +57,30 @@ st.title("MANAGE THE DATA 📝")
 # CONNECT TO DATABASE
 conn = connect_database()
 
+
+# CREATE RECORDS TABLE IF IT DOES NOT EXIST
+cur = conn.cursor()
+cur.execute("""
+    SELECT name
+    FROM sqlite_master
+    WHERE type = 'table' AND name = 'records'
+""")
+
+if cur.fetchone() is None:
+    csv_path = PROJECT_FOLDER / "DATA" / "raw.csv"
+
+    if csv_path.is_file():
+        load_csv(conn, csv_path)
+    else:
+        st.error("COVID-19 dataset DATA/raw.csv not found.")
+        conn.close()
+        st.stop()
+
+
 df = get_all_records(conn)
 
 if df.empty:
-    st.info("The database is empty. Run `python load_data.py` in the terminal first.")
+    st.info("The database is empty.")
     conn.close()
     st.stop()
 
@@ -84,86 +112,82 @@ if st.button("Preview Record"):
         st.dataframe(record, hide_index=True)
 
 
-# ADD, EDIT AND DELETE TABS
-add_tab, edit_tab, delete_tab = st.tabs(
-    ["Add a row", "Edit a value", "Delete a row"]
+# ADD, EDIT AND DELETE
+tab1, tab2, tab3, tab4 = st.tabs(
+    ["➕ Add Record", "✏️ Edit Record", "🗑️ Delete Record", "📋 Preview Data"]
 )
 
 
-# ADD A ROW
-with add_tab:
+with tab1:
+    st.subheader("Add a New Record")
 
-    with st.form("add_form"):
-
-        values = {}
+    with st.form("add_record_form"):
+        new_values = {}
 
         for column in columns:
-
             if is_number[column]:
-                values[column] = st.number_input(column, value=0.0)
+                new_values[column] = st.number_input(
+                    column,
+                    value=0.0,
+                    key=f"add_{column}"
+                )
             else:
-                values[column] = st.text_input(column)
+                new_values[column] = st.text_input(
+                    column,
+                    key=f"add_{column}"
+                )
 
-        if st.form_submit_button("Add row"):
-            add_record(conn, values)
-            st.success("Row added.")
+        submitted = st.form_submit_button("Add Record")
+
+        if submitted:
+            add_record(conn, new_values)
+            st.success("Record added successfully!")
+            st.rerun()
 
 
-# EDIT A VALUE
-with edit_tab:
+with tab2:
+    st.subheader("Edit an Existing Record")
 
     row_id = st.number_input(
-        "row_id (shown on the Data page)",
+        "Enter the row ID to edit:",
         min_value=1,
         step=1,
-        key="edit_id"
+        key="edit_row_id"
     )
 
-    column = st.selectbox(
-        "Column to change",
+    column_to_edit = st.selectbox(
+        "Select a column:",
         columns,
-        key="edit_col"
+        key="edit_column"
     )
 
-    if is_number[column]:
-        new_value = st.number_input(
-            "New value",
-            value=0.0,
-            key="edit_number"
-        )
-    else:
-        new_value = st.text_input(
-            "New value",
-            key="edit_text"
-        )
+    new_value = st.text_input("Enter the new value:")
 
-    if st.button("Save change"):
-
-        if update_record(conn, int(row_id), column, new_value):
-            st.success("Updated.")
-        else:
-            st.error("No row has that id.")
+    if st.button("Update Record"):
+        update_record(conn, row_id, column_to_edit, new_value)
+        st.success("Record updated successfully!")
+        st.rerun()
 
 
-# DELETE A ROW
-with delete_tab:
+with tab3:
+    st.subheader("Delete a Record")
 
     delete_id = st.number_input(
-        "row_id of the row to delete",
+        "Enter the row ID to delete:",
         min_value=1,
         step=1,
-        key="delete_id"
+        key="delete_row_id"
     )
 
-    sure = st.checkbox("Yes, delete it for good")
-
-    if st.button("Delete row", disabled=not sure):
-
-        if delete_record(conn, int(delete_id)):
-            st.success("Deleted.")
-        else:
-            st.error("No row has that id.")
+    if st.button("Delete Record"):
+        delete_record(conn, delete_id)
+        st.success("Record deleted successfully!")
+        st.rerun()
 
 
-# CLOSE DATABASE
+with tab4:
+    st.subheader("All Records")
+    st.dataframe(get_all_records(conn), hide_index=True, use_container_width=True)
+
+
 conn.close()

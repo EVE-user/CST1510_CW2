@@ -1,4 +1,5 @@
 
+
 """
 main.py - Week 11: CovidPedia home page and navigation.
 
@@ -16,6 +17,7 @@ from pathlib import Path
 
 from app_model.db import connect_database
 from app_model.schema import create_user_table
+from app_model.records import load_csv
 from app_model.session import init_session, log_in, log_out
 from app_model.users import (
     get_user,
@@ -140,6 +142,26 @@ def home_page():
     # DATABASE
     conn = connect_database()
     create_user_table(conn)
+
+    # CREATE RECORDS TABLE IF IT DOES NOT EXIST
+    cur = conn.cursor()
+    cur.execute("""
+        SELECT name
+        FROM sqlite_master
+        WHERE type = 'table' AND name = 'records'
+    """)
+
+    if cur.fetchone() is None:
+
+        csv_path = PROJECT_FOLDER / "DATA" / "raw.csv"
+
+        if csv_path.is_file():
+            load_csv(conn, csv_path)
+
+        else:
+            st.error("COVID-19 dataset DATA/raw.csv not found.")
+            conn.close()
+            st.stop()
 
     # WELCOME SECTION
     st.title("Welcome to CovidPedia 🦠")
