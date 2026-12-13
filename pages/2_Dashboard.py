@@ -138,12 +138,15 @@ st.subheader("TOP TEN COUNTRIES BY RECORD COUNT")
 
 pie_data = df[category].value_counts().head(10)
 
-figure = pie_data.plot.pie(
-    title=f"Distribution of {category}",
-    ylabel="",
+figure, ax = plt.subplots(figsize=(6, 6))
+
+ax.pie(
+    pie_data.values,
+    labels=pie_data.index,
     autopct="%1.1f%%",
-    legend=False,
-    figsize=(6, 6)
-).get_figure()
+    startangle=90
+)
+
+ax.set_title(f"Distribution of {category}")
 
 st.pyplot(figure)
