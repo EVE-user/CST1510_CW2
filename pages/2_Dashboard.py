@@ -4,13 +4,15 @@ pages/2_Dashboard.py - Week 11: numbers and charts about the data.
 """
 
 import base64
+from pathlib import Path
+
+import pandas as pd
 import streamlit as st
 import matplotlib.pyplot as plt
 
 from app_model.db import connect_database
-from app_model.records import get_all_records
+from app_model.records import get_all_records, load_csv
 from app_model.session import require_login
-from pathlib import Path
 
 
 st.set_page_config(
@@ -24,26 +26,53 @@ st.set_page_config(
 require_login()
 
 
+# PROJECT FOLDER
+PROJECT_FOLDER = Path(__file__).resolve().parent.parent
+
+
 # BACKGROUND IMAGE
-image_path = str(Path(__file__).resolve().parent.parent / "KMINE 2022_ Pandemie upozornila na důležitost infek... _ preLekára.sk.jpg")
-
-with open(image_path, "rb") as image:
-    encoded_image = base64.b64encode(image.read()).decode()
-
-st.markdown(
-    f"""
-    <style>
-    .stApp {{
-        background-image: url("data:image/jpeg;base64,{encoded_image}");
-        background-size: cover;
-        background-position: center;
-        background-repeat: no-repeat;
-        background-attachment: fixed;
-    }}
-    </style>
-    """,
-    unsafe_allow_html=True
+image_path = (
+    PROJECT_FOLDER
+    / "KMINE 2022_ Pandemie upozornila na důležitost infek... _ preLekára.sk.jpg"
 )
+
+if image_path.is_file():
+
+    with open(image_path, "rb") as image:
+        encoded_image = base64.b64encode(image.read()).decode()
+
+    st.markdown(
+        f"""
+        <style>
+        [data-testid="stAppViewContainer"] {{
+            background-image:
+                url("data:image/jpeg;base64,{encoded_image}");
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+        }}
+
+        [data-testid="stMain"],
+        [data-testid="stMainBlockContainer"],
+        .block-container {{
+            background: transparent !important;
+        }}
+
+        [data-testid="stHeader"] {{
+            background: transparent !important;
+        }}
+        </style>
+        """,
+        unsafe_allow_html=True
+    )
+
+else:
+    st.warning(
+        "Background image not found. "
+        "Please check that the image is uploaded to GitHub "
+        "with the correct filename."
+    )
 
 
 # DASHBOARD TITLE
@@ -52,47 +81,81 @@ st.title("COVID-19 📊 DASHBOARD")
 
 # LOAD DATA
 conn = connect_database()
+
+cur = conn.cursor()
+cur.execute("""
+    SELECT name
+    FROM sqlite_master
+    WHERE type = 'table' AND name = 'records'
+""")
+
+if cur.fetchone() is None:
+
+    csv_path = PROJECT_FOLDER / "DATA" / "raw.csv"
+
+    if csv_path.is_file():
+        load_csv(conn, csv_path)
+    else:
+        conn.close()
+        st.error("COVID-19 dataset DATA/raw.csv not found.")
+        st.stop()
+
 df = get_all_records(conn)
 conn.close()
 
 if df.empty:
-    st.info("The database is empty. Run `python load_data.py` in the terminal first.")
+    st.info("The database is empty.")
     st.stop()
 
 
-# CHOOSE WHAT TO LOOK AT
-text_columns = list(df.select_dtypes(exclude="number").columns)
+# IDENTIFY COUNTRY COLUMN
+if "country" in df.columns:
+    category = "country"
+else:
+    text_columns = list(
+        df.select_dtypes(exclude="number").columns
+    )
 
+    if not text_columns:
+        st.warning("No country or text column was found.")
+        st.stop()
+
+    category = text_columns[0]
+
+
+# NUMERIC COLUMNS
 number_columns = [
-    c for c in df.select_dtypes("number").columns
-    if c not in ["row_id", "updated"]
+    column
+    for column in df.select_dtypes("number").columns
+    if column not in ["row_id", "updated"]
 ]
 
-if not text_columns or not number_columns:
-    st.warning("The database needs both text and numeric columns.")
+if not number_columns:
+    st.warning("The dataset has no numeric columns.")
     st.stop()
 
-category = st.sidebar.selectbox(
-    "Group by (text column)",
-    text_columns
-)
+
+# SIDEBAR FILTERS
+st.sidebar.header("Dashboard filters")
 
 value = st.sidebar.selectbox(
-    "Measure (number column)",
-    number_columns
+    "Select a measure",
+    number_columns,
+    index=number_columns.index("cases")
+    if "cases" in number_columns else 0
 )
 
-
-# FILTER
 choices = sorted(df[category].dropna().unique())
 
 chosen = st.sidebar.multiselect(
-    f"Show these {category} values",
+    "Select countries",
     choices,
     default=choices
 )
 
-df = df[df[category].isin(chosen)].dropna(subset=[value])
+df = df[df[category].isin(chosen)].copy()
+df[value] = pd.to_numeric(df[value], errors="coerce")
+df = df.dropna(subset=[value])
 
 if df.empty:
     st.warning("No rows match these filters.")
@@ -102,51 +165,64 @@ if df.empty:
 # HEADLINE NUMBERS
 c1, c2, c3 = st.columns(3)
 
-c1.metric("ROWS", len(df))
-c2.metric(f"AVERAGE {value}", round(df[value].mean(), 2))
-c3.metric(f"HIGHEST {value}", df[value].max())
+c1.metric("COUNTRIES", df[category].nunique())
+
+c2.metric(
+    f"AVERAGE {value.upper()}",
+    f"{df[value].mean():,.2f}"
+)
+
+c3.metric(
+    f"HIGHEST {value.upper()}",
+    f"{df[value].max():,.0f}"
+)
+
+
+# TOP 10 COUNTRIES
+top_countries = (
+    df.groupby(category)[value]
+    .sum()
+    .sort_values(ascending=False)
+    .head(10)
+)
 
 
 # CHARTS
 left, right = st.columns(2)
 
-left.subheader("TOP 10 COUNTRIES BY RECORD COUNT")
+with left:
+    st.subheader(f"TOP 10 COUNTRIES BY {value.upper()}")
 
-country_counts = df[category].value_counts().head(10)
-left.bar_chart(country_counts)
+    st.bar_chart(
+        top_countries.sort_values(ascending=True),
+        horizontal=True
+    )
 
 
-right.subheader(f"TOP 10 COUNTRIES BY AVERAGE {value}")
+with right:
+    st.subheader(f"SHARE OF TOP 10 COUNTRIES BY {value.upper()}")
 
-average_cases = (
-    df.groupby(category)[value]
-    .mean()
-    .sort_values(ascending=False)
-    .head(10)
+    figure, ax = plt.subplots(figsize=(7, 6))
+
+    ax.pie(
+        top_countries.values,
+        labels=top_countries.index,
+        autopct="%1.1f%%",
+        startangle=90
+    )
+
+    ax.set_title(f"Distribution of {value}")
+    ax.axis("equal")
+
+    st.pyplot(figure)
+    plt.close(figure)
+
+
+# DATA TABLE
+st.subheader("COUNTRY STATISTICS")
+
+st.dataframe(
+    df.sort_values(value, ascending=False),
+    use_container_width=True,
+    hide_index=True
 )
-
-right.bar_chart(average_cases)
-
-
-# EVERY ROW
-st.subheader(f"EVERY ROW: {value}")
-
-st.line_chart(df[value].reset_index(drop=True))
-
-
-# PIE CHART
-# PIE CHART
-st.subheader("TOP TEN COUNTRIES BY RECORD COUNT")
-
-pie_data = df[category].value_counts().head(10)
-
-figure = pie_data.plot.pie(
-    title=f"Distribution of {category}",
-    ylabel="",
-    autopct="%1.1f%%",
-    legend=False,
-    figsize=(6, 6)
-).get_figure()
-
-st.pyplot(figure)
-plt.close(figure)
