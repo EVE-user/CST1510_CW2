@@ -216,7 +216,11 @@ with left:
         ax=ax
     )
 
-    ax.set_xlabel("Number of cases" if value == "cases" else value.replace("_", " ").title())
+    ax.set_xlabel(
+        "Number of cases"
+        if value == "cases"
+        else value.replace("_", " ").title()
+    )
     ax.set_ylabel("Country")
     ax.set_title("Countries with the highest values")
 
@@ -242,13 +246,24 @@ with right:
         top_countries.values,
         labels=top_countries.index,
         autopct="%1.1f%%",
-        startangle=90
+        startangle=90,
+        labeldistance=1.15,
+        pctdistance=0.75
     )
 
-    ax.set_title("Percentage distribution")
+    ax.set_title(
+        "Percentage distribution",
+        pad=30
+    )
+
     ax.axis("equal")
 
-    figure.tight_layout()
+    figure.subplots_adjust(
+        top=0.82,
+        bottom=0.08,
+        left=0.05,
+        right=0.95
+    )
 
     st.pyplot(figure, use_container_width=True)
     plt.close(figure)
