@@ -139,15 +139,20 @@ st.subheader("TOP TEN COUNTRIES BY RECORD COUNT")
 
 pie_data = df[category].value_counts().head(10)
 
-figure, ax = plt.subplots(figsize=(6, 6))
-
-ax.pie(
-    pie_data.values,
-    labels=pie_data.index,
-    autopct="%1.1f%%",
-    startangle=90
+st.vega_lite_chart(
+    pie_data.reset_index(),
+    {
+        "mark": {"type": "arc", "tooltip": True},
+        "encoding": {
+            "theta": {
+                "field": "count",
+                "type": "quantitative"
+            },
+            "color": {
+                "field": category,
+                "type": "nominal"
+            }
+        }
+    },
+    use_container_width=True
 )
-
-ax.set_title(f"Distribution of {category}")
-
-st.pyplot(figure)
