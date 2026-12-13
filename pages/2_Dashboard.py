@@ -135,24 +135,18 @@ st.line_chart(df[value].reset_index(drop=True))
 
 
 # PIE CHART
+# PIE CHART
 st.subheader("TOP TEN COUNTRIES BY RECORD COUNT")
 
 pie_data = df[category].value_counts().head(10)
 
-st.vega_lite_chart(
-    pie_data.reset_index(),
-    {
-        "mark": {"type": "arc", "tooltip": True},
-        "encoding": {
-            "theta": {
-                "field": "count",
-                "type": "quantitative"
-            },
-            "color": {
-                "field": category,
-                "type": "nominal"
-            }
-        }
-    },
-    use_container_width=True
-)
+figure = pie_data.plot.pie(
+    title=f"Distribution of {category}",
+    ylabel="",
+    autopct="%1.1f%%",
+    legend=False,
+    figsize=(6, 6)
+).get_figure()
+
+st.pyplot(figure)
+plt.close(figure)
