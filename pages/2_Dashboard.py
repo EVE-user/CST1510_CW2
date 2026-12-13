@@ -8,6 +8,7 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 import matplotlib.pyplot as plt
+from matplotlib.ticker import FuncFormatter
 
 from app_model.db import connect_database
 from app_model.records import get_all_records, load_csv
@@ -215,8 +216,17 @@ with left:
         ax=ax
     )
 
-    ax.set_xlabel(value.upper())
-    ax.set_ylabel("")
+    ax.set_xlabel("Number of cases" if value == "cases" else value.replace("_", " ").title())
+    ax.set_ylabel("Country")
+    ax.set_title("Countries with the highest values")
+
+    ax.xaxis.set_major_formatter(
+        FuncFormatter(lambda x, _: f"{x:,.0f}")
+    )
+
+    ax.grid(axis="x", linestyle="--", alpha=0.4)
+    ax.set_axisbelow(True)
+
     figure.tight_layout()
 
     st.pyplot(figure, use_container_width=True)
@@ -235,14 +245,16 @@ with right:
         startangle=90
     )
 
+    ax.set_title("Percentage distribution")
     ax.axis("equal")
+
     figure.tight_layout()
 
     st.pyplot(figure, use_container_width=True)
     plt.close(figure)
 
 
-# WAVY LINE CHART
+# LINE CHART
 st.subheader(f"{value.upper()} COMPARISON ACROSS TOP 20 COUNTRIES")
 
 top_twenty = (
@@ -260,6 +272,7 @@ st.line_chart(
 )
 
 st.caption(
-    "The line compares the selected measure across the top 20 countries "
-    "in alphabetical order. It does not represent changes over time."
+    "This chart compares the selected measure across the 20 countries "
+    "with the highest values, arranged alphabetically. It does not show "
+    "changes over time."
 )
