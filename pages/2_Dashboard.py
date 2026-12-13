@@ -1,4 +1,5 @@
 
+
 """
 pages/2_Dashboard.py - Week 11: numbers and charts about the data.
 """
@@ -42,6 +43,16 @@ div[data-testid="stMetric"] {
     display: flex;
     flex-direction: column;
     justify-content: center;
+}
+
+/* Align chart headings */
+div[data-testid="stHorizontalBlock"] {
+    align-items: stretch;
+}
+
+/* Keep chart headings at the same height */
+.chart-heading {
+    height: 65px;
 }
 </style>
 """, unsafe_allow_html=True)
@@ -204,19 +215,26 @@ top_countries = (
 
 
 # BAR AND PIE CHARTS
-left, right = st.columns(2)
+left, right = st.columns(2, gap="large")
 
 with left:
-    st.subheader(f"TOP 10 COUNTRIES BY {value.upper()}")
+    st.markdown(
+        f'<div class="chart-heading"><h3>TOP 10 COUNTRIES BY {value.upper()}</h3></div>',
+        unsafe_allow_html=True
+    )
 
     st.bar_chart(
         top_countries.sort_values(ascending=True),
-        horizontal=True
+        horizontal=True,
+        height=420
     )
 
 
 with right:
-    st.subheader(f"SHARE OF TOP 10 COUNTRIES BY {value.upper()}")
+    st.markdown(
+        f'<div class="chart-heading"><h3>SHARE OF TOP 10 COUNTRIES BY {value.upper()}</h3></div>',
+        unsafe_allow_html=True
+    )
 
     figure, ax = plt.subplots(figsize=(7, 6))
 
@@ -230,7 +248,7 @@ with right:
     ax.set_title(f"Distribution of {value}")
     ax.axis("equal")
 
-    st.pyplot(figure)
+    st.pyplot(figure, use_container_width=True)
     plt.close(figure)
 
 
