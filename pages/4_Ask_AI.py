@@ -1,4 +1,5 @@
 
+
 """
 pages/4_Ask_AI.py - Week 12: chat with an AI about your data.
 """
@@ -11,7 +12,7 @@ import streamlit as st
 
 from app_model.ai import AI_PROVIDER, ask_ai
 from app_model.db import connect_database
-from app_model.records import get_all_records
+from app_model.records import get_all_records, load_csv
 from app_model.session import require_login
 
 
@@ -22,9 +23,13 @@ st.set_page_config(page_title="🤔 Ask AI", layout="wide")
 require_login()
 
 
+# PROJECT FOLDER
+PROJECT_FOLDER = Path(__file__).resolve().parent.parent
+
+
 # FULL-PAGE BACKGROUND IMAGE
 image_path = (
-    Path(__file__).resolve().parent.parent
+    PROJECT_FOLDER
     / "How AI Chatbots Can Improve Patient Support in Clinics - TIB.jpg"
 )
 
@@ -106,11 +111,30 @@ if not api_key:
 
 # LOAD DATABASE
 conn = connect_database()
+
+cur = conn.cursor()
+cur.execute("""
+    SELECT name
+    FROM sqlite_master
+    WHERE type = 'table' AND name = 'records'
+""")
+
+if cur.fetchone() is None:
+
+    csv_path = PROJECT_FOLDER / "DATA" / "raw.csv"
+
+    if csv_path.is_file():
+        load_csv(conn, csv_path)
+    else:
+        conn.close()
+        st.error("COVID-19 dataset DATA/raw.csv not found.")
+        st.stop()
+
 df = get_all_records(conn)
 conn.close()
 
 if df.empty:
-    st.info("The database is empty. Run `python load_data.py` first.")
+    st.info("The database is empty.")
     st.stop()
 
 
