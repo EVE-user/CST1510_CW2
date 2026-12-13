@@ -5,6 +5,7 @@ pages/2_Dashboard.py - Week 11: numbers and charts about the data.
 
 import base64
 import streamlit as st
+import matplotlib.pyplot as plt
 
 from app_model.db import connect_database
 from app_model.records import get_all_records
