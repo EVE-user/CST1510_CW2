@@ -1,3 +1,4 @@
+
 """
 db.py - Week 10: how the rest of the project connects to the database.
 """
@@ -5,10 +6,14 @@ db.py - Week 10: how the rest of the project connects to the database.
 import sqlite3
 from pathlib import Path
 
-DB_PATH = Path(__file__).parent.parent / "DATA" / "app.db"
+PROJECT_FOLDER = Path(__file__).resolve().parent.parent
+DB_PATH = PROJECT_FOLDER / "DATA" / "app.db"
 
 
 def connect_database(path=DB_PATH):
-    """Open the database file (it is created if it does not exist) and return the connection."""
-    path.parent.mkdir(exist_ok=True)
+    """Open the database file and return the connection."""
+
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+
     return sqlite3.connect(path)
