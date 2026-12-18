@@ -44,7 +44,6 @@ def add_user(conn, username, password_hash, password_hint="", role="user"):
 
 def get_user(conn, username):
     """Get one user, including their 2FA information."""
-
     cur = conn.cursor()
     cur.execute(
         """
@@ -60,7 +59,6 @@ def get_user(conn, username):
 
 def get_all_users(conn):
     """Get users without exposing their 2FA secrets."""
-
     cur = conn.cursor()
     cur.execute(
         """
@@ -73,7 +71,6 @@ def get_all_users(conn):
 
 def update_role(conn, username, new_role):
     """Update one user's role."""
-
     cur = conn.cursor()
     cur.execute(
         "UPDATE users SET role = ? WHERE username = ?",
@@ -84,7 +81,6 @@ def update_role(conn, username, new_role):
 
 def reset_password(conn, username, new_password):
     """Update one user's password."""
-
     username = username.strip()
 
     if get_user(conn, username) is None:
@@ -105,7 +101,6 @@ def reset_password(conn, username, new_password):
 
 def delete_user(conn, username):
     """Delete one user."""
-
     cur = conn.cursor()
     cur.execute(
         "DELETE FROM users WHERE username = ?",
@@ -118,7 +113,6 @@ def delete_user(conn, username):
 
 def save_two_factor_secret(conn, username, secret):
     """Save a user's authenticator secret."""
-
     cur = conn.cursor()
     cur.execute(
         """
@@ -133,7 +127,6 @@ def save_two_factor_secret(conn, username, secret):
 
 def enable_two_factor(conn, username):
     """Enable 2FA after successful code verification."""
-
     cur = conn.cursor()
     cur.execute(
         """
@@ -149,7 +142,6 @@ def enable_two_factor(conn, username):
 
 def disable_two_factor(conn, username):
     """Disable 2FA and remove the stored secret."""
-
     cur = conn.cursor()
     cur.execute(
         """
@@ -165,7 +157,6 @@ def disable_two_factor(conn, username):
 
 def get_two_factor_secret(conn, username):
     """Retrieve a user's authenticator secret."""
-
     user = get_user(conn, username)
 
     if user is not None:
@@ -176,7 +167,6 @@ def get_two_factor_secret(conn, username):
 
 def is_two_factor_enabled(conn, username):
     """Check whether 2FA is enabled for a user."""
-
     user = get_user(conn, username)
 
     if user is not None:
@@ -185,11 +175,10 @@ def is_two_factor_enabled(conn, username):
     return False
 
 
-# ---- register and log in ---------------------------------------------------
+# ---- database migration ----------------------------------------------------
 
 def ensure_password_hint_column(conn):
     """Ensure the users table has a password_hint column."""
-
     cur = conn.cursor()
 
     try:
@@ -202,9 +191,10 @@ def ensure_password_hint_column(conn):
     conn.commit()
 
 
+# ---- register and log in ---------------------------------------------------
+
 def register_user(conn, username, password, password_hint):
     """Register a new user."""
-
     ensure_password_hint_column(conn)
 
     username = username.strip()
@@ -231,7 +221,6 @@ def register_user(conn, username, password, password_hint):
 
 def login_user(conn, username, password):
     """Check username and password."""
-
     user = get_user(conn, username)
 
     if user is not None and is_valid_hash(password, user[2]):
@@ -240,9 +229,10 @@ def login_user(conn, username, password):
     return False, "Wrong username or password."
 
 
+# ---- migrate old users file ------------------------------------------------
+
 def migrate_users_file(conn, path):
     """Copy users from the Week 9 users.txt into the database."""
-
     if not path.exists():
         return 0
 
@@ -257,64 +247,3 @@ def migrate_users_file(conn, path):
                 added += 1
 
     return added
-
-
-# TWO-FACTOR AUTHENTICATION FUNCTIONS
-
-def save_two_factor_secret(conn, username, secret):
-    """Save the user's authenticator secret."""
-    cur = conn.cursor()
-    cur.execute(
-        "UPDATE users SET two_factor_secret = ? WHERE username = ?",
-        (secret, username)
-    )
-    conn.commit()
-
-
-def enable_two_factor(conn, username):
-    """Enable two-factor authentication."""
-    cur = conn.cursor()
-    cur.execute(
-        """
-        UPDATE users
-        SET two_factor_enabled = 1
-        WHERE username = ? AND two_factor_secret IS NOT NULL
-        """,
-        (username,)
-    )
-    conn.commit()
-
-
-def disable_two_factor(conn, username):
-    """Disable two-factor authentication and remove the secret."""
-    cur = conn.cursor()
-    cur.execute(
-        """
-        UPDATE users
-        SET two_factor_enabled = 0,
-            two_factor_secret = NULL
-        WHERE username = ?
-        """,
-        (username,)
-    )
-    conn.commit()
-
-
-def get_two_factor_secret(conn, username):
-    """Get the user's authenticator secret."""
-    user = get_user(conn, username)
-
-    if user is None:
-        return None
-
-    return user[5]
-
-
-def is_two_factor_enabled(conn, username):
-    """Check whether two-factor authentication is enabled."""
-    user = get_user(conn, username)
-
-    if user is None:
-        return False
-
-    return bool(user[6])
